@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Four by Six: crop any photo to 4:6, under 2 MB</title>
+    <meta name="description" content="Crop any photo to a 4:6 portrait under 2 MB, including sideways iPhone HEICs. It all happens on your device." />
+    <meta name="theme-color" content="#0e5547" />
+    <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
+  </head>
+  <body data-state="empty">
+    <main>
+      <header class="intro">
+        <p class="brand">Four by Six</p>
+        <h1>Any photo, trimmed to 4:6 and under 2 MB</h1>
+      </header>
+
+      <section class="mat" id="mat" aria-label="Your photo">
+        <div class="print" id="print">
+          <div class="grid" aria-hidden="true"></div>
+          <div class="ruler ruler-x" aria-hidden="true"><i>0</i><i>1</i><i>2</i><i>3</i><i>4 in</i></div>
+          <div class="ruler ruler-y" aria-hidden="true"><i>0</i><i>1</i><i>2</i><i>3</i><i>4</i><i>5</i><i>6</i></div>
+
+          <canvas class="photo offcut" id="offcut" aria-hidden="true"></canvas>
+          <div class="sheet" id="sheet">
+            <canvas class="photo" id="photo" aria-hidden="true"></canvas>
+            <div class="thirds" aria-hidden="true"></div>
+            <div class="blank">
+              <p class="blank-title" id="blank-title">Drop a photo here</p>
+              <p class="blank-note" id="blank-note">JPG, PNG, WebP or iPhone HEIC</p>
+              <label class="button primary" for="file">Choose a photo</label>
+              <button class="link" type="button" id="sample">Try a sideways HEIC</button>
+            </div>
+            <div class="busy"><span class="blade"></span><p id="busy-text"></p></div>
+          </div>
+          <div
+            class="handle"
+            id="handle"
+            role="group"
+            tabindex="-1"
+            aria-label="Crop position. Arrow keys move the photo, plus and minus zoom."
+          ></div>
+          <div class="marks" aria-hidden="true"><b></b><b></b><b></b><b></b></div>
+        </div>
+      </section>
+
+      <section class="slip" aria-label="Print details">
+        <div class="about">
+          <p>Pick a photo and the 4:6 crop is made for you. Sideways shots are turned upright, big files are shrunk, and you can move the crop before you download.</p>
+        </div>
+
+        <div class="result">
+          <p class="filename" id="filename"></p>
+          <div class="weight">
+            <p><strong id="size"></strong> <span id="saving"></span></p>
+            <div class="bar" aria-hidden="true"><span id="bar"></span></div>
+            <p class="limit" aria-hidden="true"><span>0</span><span>2 MB limit</span></p>
+          </div>
+          <table>
+            <thead><tr><td></td><th scope="col">Original</th><th scope="col">Print</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">Pixels</th><td id="from-pixels"></td><td id="to-pixels"></td></tr>
+              <tr><th scope="row">Format</th><td id="from-format"></td><td>JPEG</td></tr>
+              <tr><th scope="row">Rotation</th><td id="from-turn"></td><td>Upright</td></tr>
+            </tbody>
+          </table>
+          <p class="note" id="note" hidden></p>
+          <div class="tools">
+            <label for="zoom">Zoom</label>
+            <input type="range" id="zoom" min="1" max="4" step="0.01" value="1" />
+            <button class="button" type="button" id="turn">Rotate</button>
+            <button class="button" type="button" id="reset">Reset</button>
+          </div>
+          <p class="hint">Drag the photo to move the crop.</p>
+        </div>
+
+        <div class="actions">
+          <a class="button primary" id="download">Download</a>
+          <label class="button" for="file">Choose another</label>
+        </div>
+
+        <p class="privacy">Your photo stays on this device. Nothing is uploaded.</p>
+        <p class="credit"><a href="https://ricky16x.github.io/">Made by Rounak Dey</a></p>
+      </section>
+    </main>
+
+    <input class="sr-only" type="file" id="file" accept="image/*,.heic,.heif" aria-label="Choose a photo" />
+    <p class="sr-only" role="status" id="status"></p>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
