@@ -14,6 +14,8 @@ export interface Photo {
   format: Format;
   /** The turn that was stored in the file and has been applied. */
   turn: Turn;
+  /** True if the browser couldn't open it alone, so opening it again would take a while. */
+  slow: boolean;
 }
 
 /** An error whose message is written for the person using the page. */
@@ -27,8 +29,8 @@ export async function openPhoto(file: Blob, signal: AbortSignal): Promise<Photo>
   const format = detectFormat(header);
   if (format === 'PDF') throw new PhotoError('That’s a PDF. Choose a photo instead.');
 
-  const decoded =
-    (await decodeNatively(file)) ?? (format === 'HEIC' ? await decodeInWorker(file, signal) : undefined);
+  const native = await decodeNatively(file);
+  const decoded = native ?? (format === 'HEIC' ? await decodeInWorker(file, signal) : undefined);
   signal.throwIfAborted();
   if (!decoded) {
     throw new PhotoError(
@@ -39,7 +41,7 @@ export async function openPhoto(file: Blob, signal: AbortSignal): Promise<Photo>
   }
   const { original, canvas } = decoded;
   if (original.width < 2 || original.height < 3) throw new PhotoError('That photo is too small to crop.');
-  return { canvas, original, format, turn: readTurn(header, format) };
+  return { canvas, original, format, turn: readTurn(header, format), slow: !native };
 }
 
 type Decoded = Pick<Photo, 'canvas' | 'original'>;

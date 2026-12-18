@@ -1,47 +1,64 @@
 import { cropRect, outputSize, type CropState, type Size } from './crop';
+import type { Photo } from './decode';
 
 /** 2 MB in the stricter, decimal sense. 2 MiB would be slightly more. */
 export const MAX_BYTES = 2_000_000;
 
-const QUALITIES = [0.92, 0.85, 0.78, 0.7, 0.6];
-const SCALES = [1, 0.75, 0.5];
+/** Below about 85%, JPEG marks start to show, so from there it's better to lose pixels. */
+const QUALITIES = [0.92, 0.85];
+const MAX_RESIZES = 8;
 
 export interface Print extends Size {
   blob: Blob;
-  quality: number;
+  /** True if the print had to be made smaller than asked to fit the limit. */
+  reduced: boolean;
+  /** True if the original is larger than the copy kept in memory, so full size isn't available. */
+  capped: boolean;
+  /** Size kept, as a share of the original crop's pixels across. */
+  percent: number;
 }
 
 /**
- * Tries the best quality first and only steps down while the file is too big.
- * Lower quality is tried before fewer pixels.
+ * Finds the largest version that fits, starting at the size asked for.
+ * File size roughly follows the number of pixels, so each miss tells us how far to shrink next.
  */
 export async function compressUnder<T extends { size: number }>(
   encode: (quality: number, scale: number) => Promise<T>,
+  wanted = 1,
   limit = MAX_BYTES,
 ): Promise<{ result: T; quality: number; scale: number }> {
-  for (const scale of SCALES) {
+  let scale = wanted;
+  for (let i = 0; i < MAX_RESIZES; i++) {
+    let size = 0;
     for (const quality of QUALITIES) {
       const result = await encode(quality, scale);
       if (result.size < limit) return { result, quality, scale };
+      size = result.size;
     }
+    scale *= Math.min(0.97, Math.sqrt(limit / size) * 0.99);
   }
   throw new Error('This photo could not be compressed under 2 MB.');
 }
 
-export async function makePrint(photo: HTMLCanvasElement, crop: CropState): Promise<Print> {
+/** `wanted` is the output size as a share of the original crop's pixels, from 0 to 1. */
+export async function makePrint({ canvas: photo, original }: Photo, crop: CropState, wanted = 1): Promise<Print> {
   const rect = cropRect(photo, crop);
+  const held = photo.width / original.width;
+  const target = Math.min(1, wanted / held);
   let canvas: HTMLCanvasElement | undefined;
   let drawnScale = 0;
 
-  const { result, quality } = await compressUnder(async (q, scale) => {
+  const { result, scale } = await compressUnder(async (quality, scale) => {
     if (!canvas || drawnScale !== scale) {
       canvas = drawScaled(photo, rect, outputSize(rect, scale));
       drawnScale = scale;
     }
-    return toJpeg(canvas, q);
-  });
+    return toJpeg(canvas, quality);
+  }, target);
 
-  return { blob: await setPrintDensity(result, canvas!.width), quality, width: canvas!.width, height: canvas!.height };
+  const { width, height } = canvas!;
+  const percent = Math.min(100, Math.max(1, Math.round(((width * held) / rect.width) * 100)));
+  return { blob: await setPrintDensity(result, width), reduced: scale < target, capped: wanted > held, percent, width, height };
 }
 
 /** Halves the photo step by step before the last resize, which keeps fine detail from shimmering. */
@@ -66,7 +83,7 @@ function draw(source: HTMLCanvasElement, from: { x: number; y: number } & Size, 
   return canvas;
 }
 
-function toJpeg(canvas: HTMLCanvasElement, quality: number): Promise<Blob> {
+export function toJpeg(canvas: HTMLCanvasElement, quality: number): Promise<Blob> {
   return new Promise((resolve, reject) =>
     canvas.toBlob(
       (blob) => (blob ? resolve(blob) : reject(new Error('The browser ran out of memory while saving.'))),
