@@ -40,7 +40,7 @@ This normally takes a few tries and uses most of the 2 MB, instead of forcing ev
 
 ## Multiple pics
 
-`multiple.html` does the same for up to 100 photos, with zoom, size and rotation for all of them, and downloads them one by one or as a ZIP. Photos are opened one at a time (`src/multiple.ts`), because a full-size photo takes about 50 MB of memory. A HEIC is kept as a 96% quality JPEG after its first decode, so later changes don't take seconds each.
+`multiple.html` does the same for up to 100 photos. It shows one at a time: arrows or arrow keys on a computer, a swipe on a phone, or the strip of thumbnails. Zoom, size and rotation can change one photo or all of them, and everything downloads one by one or as a ZIP. Both pages share the same crop editor (`src/editor.ts`). Photos are opened one at a time (`src/multiple.ts`), because a full-size photo takes about 50 MB of memory. A HEIC is kept as a 96% quality JPEG after its first decode, so later changes don't take seconds each.
 
 ## A 10 MB sideways HEIC
 

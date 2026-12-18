@@ -95,7 +95,11 @@ function paint(source: CanvasImageSource, { width, height }: Size): HTMLCanvasEl
 
 /** A quarter turn clockwise, for photos that lost their rotation tag (WhatsApp often strips it). */
 export function turnPhoto(photo: Photo): Photo {
-  const { canvas: from, original } = photo;
+  const { canvas, original } = photo;
+  return { ...photo, canvas: turnCanvas(canvas), original: { width: original.height, height: original.width } };
+}
+
+export function turnCanvas(from: HTMLCanvasElement): HTMLCanvasElement {
   const canvas = document.createElement('canvas');
   canvas.width = from.height;
   canvas.height = from.width;
@@ -103,5 +107,5 @@ export function turnPhoto(photo: Photo): Photo {
   ctx.translate(canvas.width, 0);
   ctx.rotate(Math.PI / 2);
   ctx.drawImage(from, 0, 0);
-  return { ...photo, canvas, original: { width: original.height, height: original.width } };
+  return canvas;
 }

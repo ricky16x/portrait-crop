@@ -1,14 +1,15 @@
 /* A print being trimmed on a cutting mat. One grid square is one inch of the print. */
 :root {
   color-scheme: light dark;
-  --mat: #0e5547;
-  --mat-line: rgb(255 225 120 / 0.3);
-  --mat-fine: rgb(255 225 120 / 0.1);
+  --mat: light-dark(#0e5547, #0a2720);
+  --mat-line: light-dark(rgb(255 225 120 / 0.3), rgb(255 225 120 / 0.17));
+  --mat-fine: light-dark(rgb(255 225 120 / 0.1), rgb(255 225 120 / 0.06));
   --mat-ink: #f3dc8a;
   --yellow: #ffd447;
-  --paper: #fff;
-  --paper-ink: #14241f;
-  --paper-soft: #52645e;
+  --paper: light-dark(#fff, #1b2a25);
+  --paper-ink: light-dark(#14241f, #e9f0ed);
+  --paper-soft: light-dark(#52645e, #a9bbb4);
+  --problem: light-dark(#a12a14, #ff9d88);
   --slip: light-dark(#fbfcfb, #121a18);
   --ink: light-dark(#14241f, #e9f0ed);
   --soft: light-dark(#52645e, #9db0a9);
@@ -153,14 +154,14 @@ h1 {
 [data-state='empty'] .blank, [data-state='error'] .blank { display: flex; }
 .blank-title { font-size: 1.5rem; font-weight: 750; font-stretch: 88%; line-height: 1.15; }
 .blank-note { margin: 0.4rem 0 1.4rem; color: var(--paper-soft); max-width: 17rem; }
-[data-state='error'] .blank-note { color: #a12a14; }
+[data-state='error'] .blank-note { color: var(--problem); }
 .dropping .shadow { outline: 4px solid var(--yellow); }
 .dropping .marks { opacity: 0; }
 
 /* Working: a blade runs down the sheet */
 .busy { position: absolute; inset: 0; display: none; place-items: center; padding: 1.5rem; text-align: center; font-weight: 600; }
 [data-state='busy'] .busy { display: grid; }
-.blade { position: absolute; inset: 0 0 auto; height: 2px; background: var(--mat); animation: blade 1.5s ease-in-out infinite alternate; }
+.blade { position: absolute; inset: 0 0 auto; height: 2px; background: light-dark(var(--mat), var(--yellow)); animation: blade 1.5s ease-in-out infinite alternate; }
 @keyframes blade { from { top: 0; } to { top: calc(100% - 2px); } }
 
 /* ------------------------------------------------------------ Controls */
@@ -184,7 +185,7 @@ h1 {
 }
 :focus-visible { outline: 3px solid var(--good); outline-offset: 3px; }
 .mat :focus-visible { outline-color: var(--yellow); }
-.blank :focus-visible { outline-color: var(--mat); }
+.blank :focus-visible { outline-color: var(--paper-ink); }
 /* The file input is hidden, so its focus ring goes on the visible button */
 body:has(#file:focus-visible) label.primary,
 body[data-state='ready']:has(#file:focus-visible) .actions label { outline: 3px solid var(--good); outline-offset: 3px; }
@@ -292,50 +293,69 @@ button.icon { padding: 0; border: 0; background: none; cursor: pointer; }
 
 /* ------------------------------------------------------- Multiple pics */
 
-.many .mat {
-  --square: 5rem;
-  container-type: normal; display: block; place-items: normal; overflow: auto; padding: 2rem;
-  background:
-    linear-gradient(var(--mat-fine) 1px, transparent 1px) 0 0 / var(--square) var(--square) local,
-    linear-gradient(90deg, var(--mat-fine) 1px, transparent 1px) 0 0 / var(--square) var(--square) local,
-    var(--mat);
-}
-.many[data-state='empty'] .mat { display: grid; place-items: center; }
 .drop {
   display: flex; flex-direction: column; align-items: center; justify-content: center;
-  width: min(100%, 26rem); padding: 2rem; text-align: center;
-  color: var(--paper-ink); background: var(--paper); aspect-ratio: 4 / 6; max-height: 100%;
+  width: min(100% - 2.5rem, 26rem); padding: 2rem; text-align: center;
+  color: var(--paper-ink); background: var(--paper); aspect-ratio: 4 / 6; max-height: calc(100% - 2.5rem);
   box-shadow: 0 14px 34px rgb(0 20 14 / 0.35);
 }
-.many.dropping .drop, .many.dropping .tiles { outline: 4px solid var(--yellow); outline-offset: 6px; }
-.tiles { display: none; grid-template-columns: repeat(auto-fill, minmax(10.5rem, 1fr)); gap: 1.75rem 1.5rem; padding: 0; list-style: none; }
-[data-state='ready'] .tiles { display: grid; }
 [data-state='ready'] .drop { display: none; }
-.tile { min-width: 0; color: #fff; }
-.frame {
-  position: relative; aspect-ratio: 4 / 6; overflow: hidden; cursor: grab; touch-action: pan-y;
-  background: var(--paper); color: var(--paper-ink); box-shadow: 0 8px 20px rgb(0 20 14 / 0.4);
+.many:not([data-state='ready']) :is(.print, .nav, .deck) { display: none; }
+.many.dropping .drop { outline: 4px solid var(--yellow); outline-offset: 6px; }
+/* Room for the strip. The print sizes itself to what is left. */
+.many[data-state='ready'] .mat { padding-bottom: 6rem; }
+
+/* A photo that is still opening, or that can't be opened */
+.print[data-item='waiting'] :is(.photo, .marks), .print[data-item='failed'] :is(.photo, .marks) { display: none; }
+.print[data-item='waiting'] .handle, .print[data-item='failed'] .handle { cursor: default; }
+.notice { position: absolute; inset: 0; display: none; place-items: center; padding: 2rem; text-align: center; font-weight: 600; }
+.print[data-item='waiting'] .notice, .print[data-item='failed'] .notice { display: grid; }
+.print[data-item='failed'] .notice { color: var(--problem); }
+
+.nav {
+  --gap: min(1.5rem, 3cqw);
+  position: absolute; top: calc(50% - 3rem); translate: 0 -50%; display: grid; place-items: center;
+  width: 3.25rem; height: 3.25rem; padding: 0; border: 0; border-radius: 50%; cursor: pointer;
+  background: var(--yellow); color: #14241f;
 }
-.frame.moving { cursor: grabbing; }
-.frame.free { touch-action: none; }
-.tile .photo { display: block; }
-.tile:not(.has-photo) .photo { display: none; }
-.tile-state { position: absolute; inset: 0; display: grid; place-items: center; padding: 1rem; text-align: center; font-weight: 600; }
-.has-photo .tile-state { inset: auto 0 0; padding: 0.35rem; background: rgb(255 255 255 / 0.9); font-size: 0.875rem; }
-.tile-state:empty { display: none; }
-.tile.failed .tile-state { color: #a12a14; }
-.tile-name { margin-top: 0.6rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
-.tile-meta { min-height: 1.5em; color: var(--mat-ink); font-size: 0.875rem; font-variant-numeric: tabular-nums; }
-.tile-tools { display: flex; margin-left: -0.6rem; }
-.tile-tools .icon { border: 0; background: none; color: #fff; cursor: pointer; }
-.tile-tools .icon:hover { background: rgb(255 255 255 / 0.14); color: #fff; }
-.tile-tools svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.nav:hover { background: #ffc91f; }
+.nav:disabled { opacity: 0.25; cursor: default; }
+.nav svg { width: 1.6rem; height: 1.6rem; fill: none; stroke: currentColor; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+.prev { left: var(--gap); }
+.next { right: var(--gap); }
+.solo :is(.nav, .deck, .scope) { display: none; }
+.many.solo[data-state='ready'] .mat { padding-bottom: 0; }
+
+.deck { position: absolute; inset: auto 0 0; background: rgb(0 18 12 / 0.4); }
+.swipe-bar { display: none; }
+.strip { display: flex; justify-content: safe center; gap: 0.5rem; margin: 0; padding: 0.6rem 1rem; overflow-x: auto; list-style: none; scrollbar-width: thin; }
+.strip li { flex: none; }
+.thumb {
+  position: relative; display: block; width: 3.1rem; height: 4.65rem; padding: 0; overflow: hidden;
+  border: 0; background: var(--paper); color: var(--paper-ink); font: inherit; cursor: pointer; opacity: 0.6; transition: opacity 0.15s;
+}
+.thumb:hover { opacity: 0.85; }
+.thumb[aria-current] { opacity: 1; box-shadow: 0 0 0 3px var(--yellow); }
+.thumb canvas { position: absolute; }
+.thumb.busy::after { content: ''; position: absolute; inset: auto 0 0; height: 4px; background: var(--yellow); }
+.thumb.failed::after { content: '!'; position: absolute; inset: 0; display: grid; place-items: center; color: var(--problem); font-size: 1.5rem; font-weight: 750; }
+
+.current { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; margin-top: 1.25rem; }
+.current > div { min-width: 0; }
+.current svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.current .icon { flex: none; border: 1px solid var(--line); }
+.meta { min-height: 1.5em; font-weight: 600; font-variant-numeric: tabular-nums; }
 .icon[aria-disabled='true'] { opacity: 0.4; pointer-events: none; }
-.tile.failed [data-do='turn'], .tile.failed [data-do='save'] { display: none; }
+
+.scope { display: grid; grid-template-columns: 1fr 1fr; margin-top: 0.9rem; padding: 3px; border: 1px solid var(--line); border-radius: 8px; }
+.scope input { position: absolute; opacity: 0; }
+.scope span { display: grid; place-items: center; min-height: 2.5rem; border-radius: 5px; color: var(--soft); font-weight: 650; cursor: pointer; }
+.scope input:checked + span { background: var(--good); color: light-dark(#fff, #0c1a16); }
+.scope input:focus-visible + span { outline: 3px solid var(--good); outline-offset: 2px; }
 
 .tally strong { display: block; font-size: 2rem; font-weight: 750; font-stretch: 88%; line-height: 1.15; }
 .tally span { color: var(--soft); }
-h2 { margin: 1.5rem 0 0.25rem; font-size: 1.125rem; font-weight: 700; }
+h2 { margin: 0; font-size: 1.125rem; font-weight: 700; }
 .many .tools label { min-width: 3rem; }
 .many .tools .button { flex: 1; }
 .many .tools .button:first-child { margin-left: 0; }
@@ -359,10 +379,11 @@ body:has(#files:focus-visible) label.button, body:has(#many:focus-visible) .abou
   .mat { position: relative; height: min(70svh, 150vw - 2.25rem); min-height: 24rem; }
   .slip { padding: 1.25rem 1.25rem 0; }
   .credit { padding-bottom: 1.25rem; }
-  .many .mat { height: auto; min-height: 0; padding: 1.25rem; overflow: visible; }
-  .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.25rem 1rem; }
-  .drop { width: min(100%, 18rem); }
-  /* The list can be long, so the ZIP button stays on screen */
+  .drop { width: 18rem; }
+  .many[data-state='ready'] .mat { height: calc(min(62svh, 150vw - 2.25rem) + 6rem); }
+  .many.solo[data-state='ready'] .mat { height: min(70svh, 150vw - 2.25rem); }
+  .nav { display: none; }
+  /* The ZIP button stays on screen */
   .many .actions { position: fixed !important; inset: auto 0 0; margin-inline: 0 !important; }
   .many[data-state='ready'] .slip { padding-bottom: 6rem; }
   .about { max-width: none; }
@@ -373,6 +394,18 @@ body:has(#files:focus-visible) label.button, body:has(#many:focus-visible) .abou
     padding: 0.75rem 1.25rem max(0.75rem, env(safe-area-inset-bottom));
     background: var(--slip); border-top: 1px solid var(--line);
   }
+}
+
+/* With a finger, a swipe changes photos, so moving the crop needs its own button */
+@media (pointer: coarse) {
+  .swiping-on .handle { touch-action: pan-y; }
+  .swipe-bar { display: flex; align-items: center; justify-content: space-between; padding: 0.5rem 1rem 0; color: #f3dc8a; font-size: 0.9375rem; }
+  .swipe-bar .button { min-height: 2.5rem; border-color: rgb(255 225 120 / 0.5); color: #fff; }
+  .swipe-bar .button[aria-pressed='true'] { background: var(--yellow); color: #14241f; }
+  .many[data-state='ready'] .mat { padding-bottom: 9rem; }
+}
+@media (pointer: coarse) and (max-width: 820px) {
+  .many:not(.solo)[data-state='ready'] .mat { height: calc(min(62svh, 150vw - 2.25rem) + 9rem); }
 }
 
 @media (prefers-reduced-motion: reduce) {

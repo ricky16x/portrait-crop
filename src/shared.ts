@@ -37,6 +37,7 @@ $('theme').addEventListener('click', () => {
 deviceDark.addEventListener('change', labelTheme);
 labelTheme();
 
+export const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 export const touchScreen = matchMedia('(pointer: coarse)').matches;
 
 /** The handwritten line at the top of the page. */
